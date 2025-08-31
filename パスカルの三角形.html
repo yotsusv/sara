@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>パスカルの三角形 倍数ジェネレーター（幅修正版）</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; }
+    .controls { margin: 10px; }
+    
+    #canvas-container {
+      width: 90vw;
+      max-width: 1800px;
+      height: 80vh;
+      max-height: 1500px;
+      overflow: auto;
+      border: 1px solid #ccc;
+      margin: 10px auto;
+    }
+
+    canvas {
+      cursor: pointer;
+    }
+
+    #tooltip {
+      position: absolute;
+      display: none;
+      background-color: rgba(0, 0, 0, 0.75);
+      color: white;
+      border: 1px solid #fff;
+      border-radius: 5px;
+      padding: 8px 12px;
+      font-size: 18px;
+      font-family: monospace;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>パスカルの三角形 倍数ジェネレーター</h2>
+  <div class="controls">
+    倍数: <input type="number" id="multiple" value="2" min="2" max="20">
+    <button onclick="draw()">描画</button>
+    <label><input type="checkbox" id="showNumbers" checked> 数字を表示</label>
+  </div>
+  
+  <div id="tooltip"></div>
+
+  <div id="canvas-container">
+    <canvas id="canvas" width="1250" height="1000"></canvas>
+  </div>
+
+  <script>
+    // JavaScriptコードに変更はありません
+    let triangle = [];
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const rows = 34;
+    const horizontalSpacing = 36;
+    const verticalSpacing = 28;
+    const offsetX = canvas.width / 2; // canvasの幅変更に自動で追従します
+    const offsetY = 40;
+
+    function generatePascalsTriangle(numRows) {
+      let tri = [];
+      for (let i = 0; i < numRows; i++) {
+        tri[i] = [];
+        for (let j = 0; j <= i; j++) {
+          if (j === 0 || j === i) {
+            tri[i][j] = 1;
+          } else {
+            const val = tri[i-1][j-1] + tri[i-1][j];
+            tri[i][j] = isFinite(val) ? val : Infinity;
+          }
+        }
+      }
+      return tri;
+    }
+
+    function draw() {
+      triangle = generatePascalsTriangle(rows);
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const multiple = parseInt(document.getElementById("multiple").value);
+      const showNumbers = document.getElementById("showNumbers").checked;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j <= i; j++) {
+          const x = offsetX + (j - i/2) * horizontalSpacing;
+          const y = offsetY + i * verticalSpacing;
+          const value = triangle[i][j];
+
+          if (!isFinite(value)) continue;
+
+          const isLargeNumber = value.toString().length >= 6;
+
+          if (value % multiple === 0) {
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.arc(x, y, verticalSpacing / 2.3, 0, 2 * Math.PI);
+            ctx.fill();
+
+            if (showNumbers) {
+              let fontSize = 11;
+              const numDigits = value.toString().length;
+              if (numDigits > 5) fontSize = 7;
+              else if (numDigits > 3) fontSize = 9;
+              
+              ctx.font = `${fontSize}px sans-serif`;
+              ctx.fillStyle = "white";
+              ctx.fillText(value, x, y);
+            }
+          } else if (showNumbers) {
+            let fontSize = 13;
+            const numDigits = value.toString().length;
+            if (numDigits > 6) fontSize = 8;
+            else if (numDigits > 4) fontSize = 10;
+            else if (numDigits > 3) fontSize = 11;
+            
+            ctx.font = `${fontSize}px sans-serif`;
+            ctx.fillStyle = "black";
+            ctx.fillText(value, x, y);
+          }
+        }
+      }
+    }
+
+    const tooltip = document.getElementById('tooltip');
+    
+    canvas.addEventListener('mousemove', function(e) {
+      const showNumbers = document.getElementById("showNumbers").checked;
+      if (!showNumbers) {
+        tooltip.style.display = 'none';
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      let found = false;
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j <= i; j++) {
+          const cellX = offsetX + (j - i/2) * horizontalSpacing;
+          const cellY = offsetY + i * verticalSpacing;
+          
+          const distance = Math.sqrt((mouseX - cellX)**2 + (mouseY - cellY)**2);
+          
+          if (distance < verticalSpacing / 2) {
+            const value = triangle[i][j];
+            if (value && value.toString().length >= 5) {
+              tooltip.innerHTML = value.toLocaleString();
+              tooltip.style.left = `${e.pageX + 15}px`;
+              tooltip.style.top = `${e.pageY}px`;
+              tooltip.style.display = 'block';
+              found = true;
+              break;
+            }
+          }
+        }
+        if (found) break;
+      }
+
+      if (!found) {
+        tooltip.style.display = 'none';
+      }
+    });
+
+    canvas.addEventListener('mouseout', function() {
+      tooltip.style.display = 'none';
+    });
+
+    draw();
+  </script>
+</body>
+</html>
